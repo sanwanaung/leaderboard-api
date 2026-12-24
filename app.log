@@ -1,0 +1,16 @@
+{"level":"\u001b[32minfo\u001b[39m","message":"Server is running on port: 8081","timestamp":"2026-12-20T13:42:38.619Z"}
+{"level":"\u001b[32minfo\u001b[39m","message":"Server is running on port: 8081","timestamp":"2026-12-20T14:20:42.633Z"}
+{"level":"\u001b[31merror\u001b[39m","message":"Shutting Down: Received SIGTERM","timestamp":"2026-12-20T14:20:46.680Z"}
+{"level":"\u001b[32minfo\u001b[39m","message":"ShutDown Complete!","timestamp":"2026-12-20T14:20:46.682Z"}
+{"level":"\u001b[32minfo\u001b[39m","message":"Server is running on port: 8081","timestamp":"2026-12-20T14:20:47.148Z"}
+{"level":"\u001b[32minfo\u001b[39m","message":"Server is running on port: 8081","timestamp":"2026-12-20T22:40:02.557Z"}
+{"level":"\u001b[31merror\u001b[39m","message":"Shutting Down: Received SIGINT","timestamp":"2026-12-20T22:40:05.326Z"}
+{"level":"\u001b[32minfo\u001b[39m","message":"ShutDown Complete!","timestamp":"2026-12-20T22:40:05.331Z"}
+{"level":"\u001b[32minfo\u001b[39m","message":"Server is running on port: 8081","timestamp":"2026-12-20T22:40:12.015Z"}
+{"level":"\u001b[31merror\u001b[39m","message":"Shutting Down: Received SIGINT","timestamp":"2026-12-20T22:40:13.993Z"}
+{"level":"\u001b[32minfo\u001b[39m","message":"ShutDown Complete!","timestamp":"2026-12-20T22:40:13.996Z"}
+{"level":"\u001b[31merror\u001b[39m","message":"Application startup failed: {\"code\":\"ERR_INVALID_URL\",\"input\":\"*****REDACTED*****\",\"base\":\"postgres://base\"}","timestamp":"2026-12-21T00:16:33.143Z"}
+{"level":"\u001b[31merror\u001b[39m","message":"Migration execution failed: Error: DATABASE_URL is required!","timestamp":"2026-12-23T00:44:05.001Z"}
+{"level":"\u001b[31merror\u001b[39m","message":"Migration execution failed: Error: DATABASE_URL is required!","timestamp":"2026-12-23T00:47:45.773Z"}
+{"level":"\u001b[31merror\u001b[39m","message":"Application startup failed: {\"errno\":-3001,\"code\":\"EAI_AGAIN\",\"syscall\":\"getaddrinfo\",\"hostname\":\"postgresql\"}","timestamp":"2026-12-23T04:00:44.182Z"}
+{"level":"\u001b[31merror\u001b[39m","message":"Application startup failed: {\"errno\":-3001,\"code\":\"EAI_AGAIN\",\"syscall\":\"getaddrinfo\",\"hostname\":\"postgresql\"}","timestamp":"2026-12-23T06:29:02.857Z"}
