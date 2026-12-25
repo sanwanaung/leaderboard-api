@@ -14,6 +14,8 @@ import {
 } from "../services/game.service.ts";
 import { AppError } from "../../../utils/app-error.ts";
 import { sendSuccess } from "../../../utils/api-response.ts";
+import { removeGameLeaderboard } from "../../leaderboard/services/leaderboard.service.ts";
+import type { ValidatedRequest } from "../../../middlewares/validation.middleware.ts";
 
 export const createGameHandler = async (
   req: Request,
@@ -22,7 +24,7 @@ export const createGameHandler = async (
 ) => {
   try {
     const { name, description, is_active } =
-      req.body as CreateGameSchema["body"];
+      (req as ValidatedRequest<CreateGameSchema>).validated.body;
 
     const isExistGame = await findGameByName(name.toLocaleLowerCase());
     if (isExistGame) throw new AppError("CONFLICT", "Game already existed.");
@@ -45,8 +47,9 @@ export const editGameHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { id } = req.params as EditGameSchema["params"];
-    const { name, description, is_active } = req.body as EditGameSchema["body"];
+    const { id } = (req as ValidatedRequest<EditGameSchema>).validated.params;
+    const { name, description, is_active } =
+      (req as ValidatedRequest<EditGameSchema>).validated.body;
 
     const isExistGame = await findGameById(id);
     if (!isExistGame) throw new AppError("BAD_REQUEST", "Invalid request.");
@@ -72,12 +75,18 @@ export const deleteGameHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { id } = req.params as DeleteGameSchema["params"];
+    const { id } = (req as ValidatedRequest<DeleteGameSchema>).validated.params;
 
     const isExistGame = await findGameById(id);
     if (!isExistGame) throw new AppError("BAD_REQUEST", "Invalid request.");
 
-    const deletedGame = await deleteGameById(id);
+    const { game: deletedGame, user_ids } = await deleteGameById(id);
+
+    try {
+      await removeGameLeaderboard(id, user_ids);
+    } catch (error) {
+      logger.error(`Redis leaderboard sync failed after game deletion: ${error}`);
+    }
 
     return sendSuccess(res, deletedGame, {
       message: "Deleted successfully.",

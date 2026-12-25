@@ -3,11 +3,11 @@ import logger from "../../../utils/logger.ts";
 import { AppError } from "../../../utils/app-error.ts";
 import { sendSuccess } from "../../../utils/api-response.ts";
 import type { CreateScoreSchema } from "../schemas/score.schema.ts";
+import type { ValidatedRequest } from "../../../middlewares/validation.middleware.ts";
 import { syncUserLeaderboards } from "../../leaderboard/services/leaderboard.service.ts";
 import {
   createScore,
   findActiveGameById,
-  updateUserGameScore,
 } from "../services/score.service.ts";
 
 export const createScoreHandler = async (
@@ -16,7 +16,8 @@ export const createScoreHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { game_id, score } = req.body as CreateScoreSchema["body"];
+    const { game_id, score } =
+      (req as ValidatedRequest<CreateScoreSchema>).validated.body;
     const user_id = res.locals.userId as string;
 
     const isActiveGame = await findActiveGameById(game_id);
@@ -25,7 +26,6 @@ export const createScoreHandler = async (
     }
 
     const newScore = await createScore(user_id, game_id, score);
-    await updateUserGameScore(user_id, game_id, score);
 
     try {
       await syncUserLeaderboards(user_id, game_id);

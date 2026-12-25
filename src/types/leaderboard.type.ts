@@ -18,8 +18,9 @@ export interface UserGameScore {
   id: string;
   user_id: string;
   game_id: string;
-  total_score: number;
+  total_score: string;
   best_score: number;
   latest_score: number;
+  latest_score_at: Date | null;
   created_at: Date;
 }
