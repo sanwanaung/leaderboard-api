@@ -5,6 +5,7 @@ import app from "./app/app.ts";
 import logger from "./utils/logger.ts";
 import { pool } from "./libs/pg.ts";
 import { redisClient } from "./libs/redis.ts";
+import { rebuildLeaderboardsFromPostgres } from "./modules/leaderboard/services/leaderboard.service.ts";
 
 const PORT = Number(process.env.PORT);
 
@@ -76,6 +77,9 @@ async function startServer(): Promise<void> {
 
     await redisClient.connect();
     logger.info(`Redis client is connected successfully!`);
+
+    await rebuildLeaderboardsFromPostgres();
+    logger.info("Leaderboards synchronized from PostgreSQL!");
 
     server = createServer(app);
 
