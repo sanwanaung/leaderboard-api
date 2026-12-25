@@ -4,9 +4,11 @@ import { AppError } from "../../../utils/app-error.ts";
 import { sendSuccess } from "../../../utils/api-response.ts";
 import { findGameById } from "../../game/services/game.service.ts";
 import type {
+  GlobalLeaderboardSchema,
   GameLeaderboardSchema,
   MyGameLeaderboardSchema,
 } from "../schemas/leaderboard.schema.ts";
+import type { ValidatedRequest } from "../../../middlewares/validation.middleware.ts";
 import {
   getGameUserLeaderboard,
   getGameLeaderboard,
@@ -14,10 +16,11 @@ import {
   getGlobalUserLeaderboard,
 } from "../services/leaderboard.service.ts";
 
-const getPagination = (req: Request) => {
-  const page = Number(req.query.page ?? 1);
-  const limit = Number(req.query.limit ?? 10);
-  return { page, limit };
+const getPagination = (query: {
+  page?: number | undefined;
+  limit?: number | undefined;
+}) => {
+  return { page: query.page ?? 1, limit: query.limit ?? 10 };
 };
 
 export const getGlobalLeaderboardHandler = async (
@@ -26,7 +29,9 @@ export const getGlobalLeaderboardHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { page, limit } = getPagination(req);
+    const { page, limit } = getPagination(
+      (req as ValidatedRequest<GlobalLeaderboardSchema>).validated.query,
+    );
     const { entries, total } = await getGlobalLeaderboard(page, limit);
     const leaderboard = entries.map((entry) => ({
       user_id: entry.user_id,
@@ -58,8 +63,9 @@ export const getGameLeaderboardHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { gameId } = req.params as GameLeaderboardSchema["params"];
-    const { page, limit } = getPagination(req);
+    const validated = (req as ValidatedRequest<GameLeaderboardSchema>).validated;
+    const { gameId } = validated.params;
+    const { page, limit } = getPagination(validated.query);
 
     const game = await findGameById(gameId);
     if (!game) throw new AppError("NOT_FOUND", "Game not found.");
@@ -126,7 +132,8 @@ export const getMyGameLeaderboardHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { gameId } = req.params as MyGameLeaderboardSchema["params"];
+    const { gameId } =
+      (req as ValidatedRequest<MyGameLeaderboardSchema>).validated.params;
     const user_id = res.locals.userId as string;
 
     const game = await findGameById(gameId);

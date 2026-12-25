@@ -59,12 +59,26 @@ export const editGameById = async (
 };
 
 export const deleteGameById = async (id: string) => {
-  const query = `
-        DELETE FROM games
-        WHERE id = $1 
-        RETURNING *;
-    `;
-  const values = [id];
-  const result = await pool.query<Game>(query, values);
-  return result.rows[0];
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const scores = await client.query<{ user_id: string }>(
+      "SELECT user_id FROM user_game_scores WHERE game_id = $1",
+      [id],
+    );
+    const result = await client.query<Game>(
+      "DELETE FROM games WHERE id = $1 RETURNING *",
+      [id],
+    );
+
+    await client.query("COMMIT");
+    return { game: result.rows[0], user_ids: scores.rows.map((row) => row.user_id) };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };

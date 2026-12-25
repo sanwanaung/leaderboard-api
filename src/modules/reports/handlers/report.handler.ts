@@ -3,6 +3,7 @@ import logger from "../../../utils/logger.ts";
 import { sendSuccess } from "../../../utils/api-response.ts";
 import type { TopPlayersReportSchema } from "../schemas/report.schema.ts";
 import { getTopPlayersReport } from "../services/report.service.ts";
+import type { ValidatedRequest } from "../../../middlewares/validation.middleware.ts";
 
 export const getTopPlayersReportHandler = async (
   req: Request,
@@ -10,10 +11,8 @@ export const getTopPlayersReportHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { start_date, end_date } =
-      req.query as TopPlayersReportSchema["query"];
-    const page = Number(req.query.page ?? 1);
-    const limit = Number(req.query.limit ?? 10);
+    const { start_date, end_date, page = 1, limit = 10 } =
+      (req as ValidatedRequest<TopPlayersReportSchema>).validated.query;
 
     const { entries, total } = await getTopPlayersReport(
       start_date,

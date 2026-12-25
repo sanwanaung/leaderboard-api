@@ -52,6 +52,7 @@ import {
 import { clearCookie, isValidCookie, setCookie } from "../utils/cookie.ts";
 import { getPasswordResetTemplate } from "../templates/password-reset.template.ts";
 import type { User } from "../../../types/user.type.ts";
+import type { ValidatedRequest } from "../../../middlewares/validation.middleware.ts";
 
 export const signUpHandler = async (
   req: Request,
@@ -59,7 +60,8 @@ export const signUpHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { name, email, password } = req.body as SignUpSchema["body"];
+    const { name, email, password } =
+      (req as ValidatedRequest<SignUpSchema>).validated.body;
 
     const missingFields: string[] = [];
     if (!name) missingFields.push("name");
@@ -95,6 +97,7 @@ export const signUpHandler = async (
 
     await createEmailVerificationToken(hashToken, user.id, expires_at);
     const { error } = await sendEmail(
+      user.email,
       "Verify Your Email",
       getEmailVerifyTemplate(
         name,
@@ -131,7 +134,8 @@ export const signInHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { password, identifier } = req.body as SignInSchema["body"];
+    const { password, identifier } =
+      (req as ValidatedRequest<SignInSchema>).validated.body;
 
     const isExistUser = await findUserByIdentifier(identifier);
 
@@ -169,6 +173,7 @@ export const signInHandler = async (
       }
 
       const { error } = await sendEmail(
+        isExistUser.email,
         "Verify Your Email",
         getEmailVerifyTemplate(
           isExistUser.name,
@@ -235,7 +240,8 @@ export const verifyEmailHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { token } = req.query as VerifyEmailSchema["query"];
+    const { token } =
+      (req as ValidatedRequest<VerifyEmailSchema>).validated.query;
 
     const hashToken = generatehashToken(token);
 
@@ -328,13 +334,12 @@ export const forgotPasswordHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { email } = req.body as ForgotPasswordSchema["body"];
+    const { email } =
+      (req as ValidatedRequest<ForgotPasswordSchema>).validated.body;
 
     const isExistUser = await findUserByEmail(email);
 
-    if (!isExistUser) throw new AppError("NOT_FOUND", "User not found.");
-
-    if (isExistUser.email_verified_at) {
+    if (isExistUser?.email_verified_at) {
       const code = generateResetPasswordCode();
       const code_hash = generateHashResetCode(code);
       const expires_at = new Date(
@@ -346,6 +351,7 @@ export const forgotPasswordHandler = async (
       }
 
       const { error } = await sendEmail(
+        isExistUser.email,
         "Reset Your Password",
         getPasswordResetTemplate(
           isExistUser.name,
@@ -375,7 +381,8 @@ export const newPasswordHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const { code, newPassword } = req.body as NewPasswordSchema["body"];
+    const { code, newPassword } =
+      (req as ValidatedRequest<NewPasswordSchema>).validated.body;
 
     const hashCode = generateHashResetCode(code);
 

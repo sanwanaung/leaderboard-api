@@ -5,6 +5,14 @@ import type { UserGameScore } from "../../../types/leaderboard.type.ts";
 
 const GLOBAL_LEADERBOARD_KEY = "leaderboard:global";
 
+const getSafeRedisScore = (score: string | number) => {
+  const numericScore = typeof score === "number" ? score : Number(score);
+  if (!Number.isSafeInteger(numericScore)) {
+    throw new Error("Leaderboard scores must be safe integers for Redis.");
+  }
+  return numericScore;
+};
+
 const getRankedLeaderboard = async (key: string) => {
   const redisEntries = await redisClient.zRangeWithScores(key, 0, -1, {
     REV: true,
@@ -116,7 +124,9 @@ export const syncUserLeaderboards = async (
     throw new Error("User game score was not found after score submission.");
   }
 
-  const globalScore = Number(globalScoreResult.rows[0]?.global_score ?? 0);
+  const globalScore = getSafeRedisScore(
+    globalScoreResult.rows[0]?.global_score ?? 0,
+  );
 
   await redisClient.zAdd(
     `leaderboard:game:${game_id}`,
@@ -155,16 +165,42 @@ export const rebuildLeaderboardsFromPostgres = async () => {
     ]);
 
     const currentGlobalScore = globalScores.get(userGameScore.user_id) ?? 0;
-
-    globalScores.set(
-      userGameScore.user_id,
+    const nextGlobalScore = getSafeRedisScore(
       currentGlobalScore + userGameScore.best_score,
     );
+
+    globalScores.set(userGameScore.user_id, nextGlobalScore);
   }
 
   for (const [user_id, global_score] of globalScores) {
     await redisClient.zAdd(GLOBAL_LEADERBOARD_KEY, [
       { score: global_score, value: user_id },
     ]);
+  }
+};
+
+export const removeGameLeaderboard = async (
+  game_id: string,
+  user_ids: string[],
+) => {
+  await redisClient.del(`leaderboard:game:${game_id}`);
+
+  for (const user_id of user_ids) {
+    const result = await pool.query<{ global_score: string; aggregate_count: string }>(
+      `SELECT COALESCE(SUM(best_score), 0) AS global_score,
+              COUNT(*) AS aggregate_count
+       FROM user_game_scores
+       WHERE user_id = $1`,
+      [user_id],
+    );
+    const globalScore = getSafeRedisScore(result.rows[0]?.global_score ?? "0");
+
+    if (result.rows[0]?.aggregate_count === "0") {
+      await redisClient.zRem(GLOBAL_LEADERBOARD_KEY, user_id);
+    } else {
+      await redisClient.zAdd(GLOBAL_LEADERBOARD_KEY, [
+        { score: globalScore, value: user_id },
+      ]);
+    }
   }
 };

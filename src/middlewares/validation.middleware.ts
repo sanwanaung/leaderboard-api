@@ -2,8 +2,8 @@ import * as z from "zod";
 import { type Request, type Response, type NextFunction } from "express";
 import logger from "../utils/logger.ts";
 
-type ValidatedRequest<T extends z.ZodType> = Request & {
-  validated: z.infer<T>;
+export type ValidatedRequest<T> = Request & {
+  validated: T;
 };
 
 export const validateResourceMiddleware =
@@ -20,6 +20,6 @@ export const validateResourceMiddleware =
       return next(error);
     }
 
-    (req as ValidatedRequest<T>).validated = data;
+    (req as ValidatedRequest<z.infer<T>>).validated = data;
     next();
   };

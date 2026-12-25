@@ -92,6 +92,7 @@ async function startServer(): Promise<void> {
     });
   } catch (error) {
     logger.error(`Application startup failed: ${JSON.stringify(error)}`);
+    await shutdown("Application startup failed", 1);
   }
 }
 
